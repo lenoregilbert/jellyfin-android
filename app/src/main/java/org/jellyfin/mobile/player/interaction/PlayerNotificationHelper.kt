@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import coil3.ImageLoader
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -127,6 +128,7 @@ class PlayerNotificationHelper(private val viewModel: PlayerViewModel) : KoinCom
             }.build()
 
             nm.notify(VIDEO_PLAYER_NOTIFICATION_ID, notification)
+            PlayerService.start(context, notification)
         }
 
         if (receiverRegistered.compareAndSet(false, true)) {
@@ -144,6 +146,7 @@ class PlayerNotificationHelper(private val viewModel: PlayerViewModel) : KoinCom
     }
 
     fun dismissNotification() {
+        PlayerService.stop(context)
         notificationManager?.cancel(VIDEO_PLAYER_NOTIFICATION_ID)
         if (receiverRegistered.compareAndSet(true, false)) {
             context.unregisterReceiver(notificationActionReceiver)
@@ -162,7 +165,10 @@ class PlayerNotificationHelper(private val viewModel: PlayerViewModel) : KoinCom
                 tag = mediaSource.item?.imageTags?.get(ImageType.PRIMARY),
             )
 
-            val imageRequest = ImageRequest.Builder(context).data(imageUrl).build()
+            val imageRequest = ImageRequest.Builder(context)
+                .data(imageUrl)
+                .allowHardware(false)
+                .build()
             imageLoader.execute(imageRequest).image?.toBitmap()
         }
     }

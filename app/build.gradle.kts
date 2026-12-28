@@ -28,24 +28,36 @@ kotlin {
 
 android {
     namespace = "org.jellyfin.mobile"
-    compileSdk = 36
+    compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        minSdk = 21
-        targetSdk = 36
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionName = project.getVersionName()
         versionCode = getVersionCode(versionName!!)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }
 
-    val releaseSigningConfig = SigningHelper.loadSigningConfig(project)?.let { config ->
-        signingConfigs.create("release") {
-            storeFile = config.storeFile
-            storePassword = config.storePassword
-            keyAlias = config.keyAlias
-            keyPassword = config.keyPassword
+    signingConfigs {
+        val keystoreFile = getProperty("keystore.file")
+        val keystorePassword = getProperty("keystore.password")
+        val signingKeyAlias = getProperty("signing.key.alias")
+        val signingKeyPassword = getProperty("signing.key.password")
+
+        if (keystoreFile != null && keystorePassword != null && signingKeyAlias != null && signingKeyPassword != null) {
+            create("release") {
+                storeFile = file(keystoreFile)
+                storePassword = keystorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
         }
+    }
+
+    dependenciesInfo {
+        includeInBundle = false
+        includeInApk = false
     }
 
     buildTypes {
@@ -54,8 +66,9 @@ android {
             isShrinkResources = true
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = releaseSigningConfig
+            signingConfig = signingConfigs.findByName("release")
         }
+
         getByName("debug") {
             applicationIdSuffix = ".debug"
             isDebuggable = true
@@ -159,13 +172,14 @@ dependencies {
     implementation(libs.bundles.androidx.media3)
     proprietaryImplementation(libs.androidx.media3.cast)
     proprietaryImplementation(libs.bundles.playservices)
+    implementation(libs.libass.media)
 
     // Room
     implementation(libs.bundles.androidx.room)
-    implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
     // Monitoring
+    implementation(libs.slf4j.timber)
     implementation(libs.timber)
 
     // Testing
